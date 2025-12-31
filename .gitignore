@@ -139,3 +139,9 @@ vite.config.ts.timestamp-*
 
 # macOS system files
 .DS_Store
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

@@ -1,142 +1,102 @@
-const books = [
-  {
-    id: 1,
-    title: 'The Great Gatsby',
-    author: 'F. Scott Fitzgerald',
-    isbn: '978-0-7432-7356-5',
-    publishedYear: 1925,
-    genre: 'Classic Fiction',
-    available: true
-  },
-  {
-    id: 2,
-    title: 'To Kill a Mockingbird',
-    author: 'Harper Lee',
-    isbn: '978-0-06-112008-4',
-    publishedYear: 1960,
-    genre: 'Classic Fiction',
-    available: true
-  },
-  {
-    id: 3,
-    title: '1984',
-    author: 'George Orwell',
-    isbn: '978-0-452-28423-4',
-    publishedYear: 1949,
-    genre: 'Dystopian Fiction',
-    available: false
-  },
-  {
-    id: 4,
-    title: 'Pride and Prejudice',
-    author: 'Jane Austen',
-    isbn: '978-0-14-143951-8',
-    publishedYear: 1813,
-    genre: 'Romance',
-    available: true
-  },
-  {
-    id: 5,
-    title: 'The Catcher in the Rye',
-    author: 'J.D. Salinger',
-    isbn: '978-0-316-76948-0',
-    publishedYear: 1951,
-    genre: 'Coming-of-age Fiction',
-    available: true
-  },
-  {
-    id: 6,
-    title: 'The Hobbit',
-    author: 'J.R.R. Tolkien',
-    isbn: '978-0-547-92822-7',
-    publishedYear: 1937,
-    genre: 'Fantasy',
-    available: false
-  },
-  {
-    id: 7,
-    title: 'Harry Potter and the Sorcerer\'s Stone',
-    author: 'J.K. Rowling',
-    isbn: '978-0-590-35340-3',
-    publishedYear: 1997,
-    genre: 'Fantasy',
-    available: true
-  },
-  {
-    id: 8,
-    title: 'The Da Vinci Code',
-    author: 'Dan Brown',
-    isbn: '978-0-307-47467-1',
-    publishedYear: 2003,
-    genre: 'Mystery',
-    available: true
-  },
-  {
-    id: 9,
-    title: 'The Alchemist',
-    author: 'Paulo Coelho',
-    isbn: '978-0-06-112241-5',
-    publishedYear: 1988,
-    genre: 'Adventure',
-    available: true
-  },
-  {
-    id: 10,
-    title: 'Brave New World',
-    author: 'Aldous Huxley',
-    isbn: '978-0-06-085052-4',
-    publishedYear: 1932,
-    genre: 'Dystopian Fiction',
-    available: false
-  }
-];
+import { db } from '../db.js';
 
 const getAll = () => {
-  return books;
+  const stmt = db.prepare('SELECT * FROM books');
+  const books = stmt.all();
+  return books.map(book => ({
+    ...book,
+    available: Boolean(book.available)
+  }));
 };
 
 const getById = (id) => {
-  return books.find(b => b.id === parseInt(id));
+  const stmt = db.prepare('SELECT * FROM books WHERE id = ?');
+  const book = stmt.get(parseInt(id));
+  if (book) {
+    return {
+      ...book,
+      available: Boolean(book.available)
+    };
+  }
+  return null;
 };
 
 const create = (bookData) => {
-  const newBook = {
-    id: books.length > 0 ? Math.max(...books.map(b => b.id)) + 1 : 1,
-    ...bookData,
-    available: true
-  };
-  books.push(newBook);
-  return newBook;
+  const stmt = db.prepare(`
+    INSERT INTO books (title, author, isbn, publishedYear, genre, available)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  
+  const result = stmt.run(
+    bookData.title,
+    bookData.author,
+    bookData.isbn,
+    bookData.publishedYear,
+    bookData.genre,
+    1 // available defaults to true
+  );
+  
+  return getById(result.lastInsertRowid);
 };
 
 const update = (id, bookData) => {
-  const bookIndex = books.findIndex(b => b.id === parseInt(id));
-  
-  if (bookIndex === -1) {
+  const existing = getById(id);
+  if (!existing) {
     return null;
   }
   
-  books[bookIndex] = {
-    ...books[bookIndex],
-    ...bookData
-  };
+  const updates = [];
+  const values = [];
   
-  return books[bookIndex];
+  if (bookData.title !== undefined) {
+    updates.push('title = ?');
+    values.push(bookData.title);
+  }
+  if (bookData.author !== undefined) {
+    updates.push('author = ?');
+    values.push(bookData.author);
+  }
+  if (bookData.isbn !== undefined) {
+    updates.push('isbn = ?');
+    values.push(bookData.isbn);
+  }
+  if (bookData.publishedYear !== undefined) {
+    updates.push('publishedYear = ?');
+    values.push(bookData.publishedYear);
+  }
+  if (bookData.genre !== undefined) {
+    updates.push('genre = ?');
+    values.push(bookData.genre);
+  }
+  if (bookData.available !== undefined) {
+    updates.push('available = ?');
+    values.push(bookData.available ? 1 : 0);
+  }
+  
+  if (updates.length === 0) {
+    return existing;
+  }
+  
+  values.push(parseInt(id));
+  
+  const stmt = db.prepare(`
+    UPDATE books SET ${updates.join(', ')} WHERE id = ?
+  `);
+  
+  stmt.run(...values);
+  return getById(id);
 };
 
 const remove = (id) => {
-  const bookIndex = books.findIndex(b => b.id === parseInt(id));
-  
-  if (bookIndex === -1) {
-    return false;
-  }
-  
-  books.splice(bookIndex, 1);
-  return true;
+  const stmt = db.prepare('DELETE FROM books WHERE id = ?');
+  const result = stmt.run(parseInt(id));
+  return result.changes > 0;
 };
 
 const count = () => {
-  return books.length;
+  const stmt = db.prepare('SELECT COUNT(*) as count FROM books');
+  const result = stmt.get();
+  return result.count;
 };
 
 export { getAll, getById, create, update, remove, count };

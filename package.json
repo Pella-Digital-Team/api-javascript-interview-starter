@@ -6,15 +6,23 @@
   "type": "module",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "cleanup": "node scripts/cleanup.js"
   },
-  "keywords": ["express", "api", "rest"],
+  "keywords": [
+    "express",
+    "api",
+    "rest"
+  ],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "dependencies": {
-    "express": "5.2.1",
     "cors": "2.8.5",
     "dotenv": "17.2.3",
+    "express": "5.2.1",
     "redoc-express": "2.1.3"
   }
 }

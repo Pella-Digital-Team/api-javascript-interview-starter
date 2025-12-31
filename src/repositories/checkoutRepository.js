@@ -1,15 +1,14 @@
-const checkouts = [
-  { bookId: 3, memberId: 1, checkoutDate: '2024-12-15' },
-  { bookId: 6, memberId: 2, checkoutDate: '2024-12-20' },
-  { bookId: 10, memberId: 3, checkoutDate: '2024-12-28' }
-];
+import { db } from '../db.js';
 
 const getAll = () => {
-  return checkouts;
+  const stmt = db.prepare('SELECT * FROM checkouts');
+  return stmt.all();
 };
 
 const count = () => {
-  return checkouts.length;
+  const stmt = db.prepare('SELECT COUNT(*) as count FROM checkouts');
+  const result = stmt.get();
+  return result.count;
 };
 
 export { getAll, count };

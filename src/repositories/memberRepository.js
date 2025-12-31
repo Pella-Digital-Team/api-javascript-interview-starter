@@ -1,87 +1,79 @@
-const members = [
-  {
-    id: 1,
-    name: 'Alice Johnson',
-    email: 'alice.johnson@email.com',
-    membershipDate: '2024-01-15',
-    membershipType: 'Premium'
-  },
-  {
-    id: 2,
-    name: 'Bob Martinez',
-    email: 'bob.martinez@email.com',
-    membershipDate: '2024-03-22',
-    membershipType: 'Standard'
-  },
-  {
-    id: 3,
-    name: 'Carol Davis',
-    email: 'carol.davis@email.com',
-    membershipDate: '2023-11-10',
-    membershipType: 'Premium'
-  },
-  {
-    id: 4,
-    name: 'David Chen',
-    email: 'david.chen@email.com',
-    membershipDate: '2024-06-05',
-    membershipType: 'Standard'
-  },
-  {
-    id: 5,
-    name: 'Emma Wilson',
-    email: 'emma.wilson@email.com',
-    membershipDate: '2024-08-30',
-    membershipType: 'Basic'
-  }
-];
+import { db } from '../db.js';
 
 const getAll = () => {
-  return members;
+  const stmt = db.prepare('SELECT * FROM members');
+  return stmt.all();
 };
 
 const getById = (id) => {
-  return members.find(m => m.id === parseInt(id));
+  const stmt = db.prepare('SELECT * FROM members WHERE id = ?');
+  return stmt.get(parseInt(id));
 };
 
 const create = (memberData) => {
-  const newMember = {
-    id: members.length > 0 ? Math.max(...members.map(m => m.id)) + 1 : 1,
-    ...memberData,
-    membershipDate: new Date().toISOString().split('T')[0]
-  };
-  members.push(newMember);
-  return newMember;
+  const stmt = db.prepare(`
+    INSERT INTO members (name, email, membershipDate, membershipType)
+    VALUES (?, ?, ?, ?)
+  `);
+  
+  const membershipDate = new Date().toISOString().split('T')[0];
+  
+  const result = stmt.run(
+    memberData.name,
+    memberData.email,
+    membershipDate,
+    memberData.membershipType
+  );
+  
+  return getById(result.lastInsertRowid);
 };
 
 const update = (id, memberData) => {
-  const memberIndex = members.findIndex(m => m.id === parseInt(id));
-  
-  if (memberIndex === -1) {
+  const existing = getById(id);
+  if (!existing) {
     return null;
   }
   
-  members[memberIndex] = {
-    ...members[memberIndex],
-    ...memberData
-  };
+  const updates = [];
+  const values = [];
   
-  return members[memberIndex];
+  if (memberData.name !== undefined) {
+    updates.push('name = ?');
+    values.push(memberData.name);
+  }
+  if (memberData.email !== undefined) {
+    updates.push('email = ?');
+    values.push(memberData.email);
+  }
+  if (memberData.membershipType !== undefined) {
+    updates.push('membershipType = ?');
+    values.push(memberData.membershipType);
+  }
+  
+  if (updates.length === 0) {
+    return existing;
+  }
+  
+  values.push(parseInt(id));
+  
+  const stmt = db.prepare(`
+    UPDATE members SET ${updates.join(', ')} WHERE id = ?
+  `);
+  
+  stmt.run(...values);
+  return getById(id);
 };
 
 const remove = (id) => {
-  const memberIndex = members.findIndex(m => m.id === parseInt(id));
-  
-  if (memberIndex === -1) {
-    return false;
-  }
-  
-  members.splice(memberIndex, 1);
-  return true;
+  const stmt = db.prepare('DELETE FROM members WHERE id = ?');
+  const result = stmt.run(parseInt(id));
+  return result.changes > 0;
 };
 
 const count = () => {
-  return members.length;
+  const stmt = db.prepare('SELECT COUNT(*) as count FROM members');
+  const result = stmt.get();
+  return result.count;
 };
 
 export { getAll, getById, create, update, remove, count };
