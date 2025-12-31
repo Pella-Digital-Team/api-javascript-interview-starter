@@ -1,0 +1,20 @@
+{
+  "name": "api-javascript-interview-starter",
+  "version": "1.0.0",
+  "description": "Express.js API starter",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["express", "api", "rest"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "5.2.1",
+    "cors": "2.8.5",
+    "dotenv": "17.2.3",
+    "redoc-express": "2.1.3"
+  }
+}
