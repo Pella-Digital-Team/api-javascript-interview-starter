@@ -2,11 +2,11 @@
   "name": "api-javascript-interview-starter",
   "version": "1.0.0",
   "description": "Express.js API starter",
-  "main": "server.js",
+  "main": "src/server.js",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
   },
   "keywords": ["express", "api", "rest"],
   "author": "",
